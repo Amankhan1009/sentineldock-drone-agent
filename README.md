@@ -1,6 +1,18 @@
 # SentinelDock — Drone Security Analyst Agent
 
+**Live Demo:** https://sentineldock-drone-agent.onrender.com/  
+**Author:** Md Aman Alam · [LinkedIn](https://www.linkedin.com/in/md-aman-alam-a04552289/) · `amankhan34356@gmail.com`
+
 A working prototype of an autonomous docked-drone security & safety analyst built for the **FlytBase Hiring Assignment: Agentic AI Engineer**.
+
+![SentinelDock Command Center live on Render](docs/report_assets/01_command_center_f022.png)
+
+## 30-Second Reviewer Tour
+1. Scrub to **`F-010`** (*Blue Ford F150 spotted at Garage, 12:00 — visit #2 today*).
+2. Scrub to **`F-022`** (*CRITICAL Person loitering at Main Gate, 00:01*) and toggle **Thermal**.
+3. Switch **Engine** in the top bar from **Proposed C** to **Baseline A: Keyword Rules** to watch false positives spike (`17 FP → 0 FP` across the 48-frame suite).
+4. Check **Frame Index & Search** (`"show all truck events"`), **Entity Memory** (`VEH-001 REPEAT ×2`), and **Analyst Q&A** (clickable frame citations).
+5. Try **Injection & Upload Lab** → click **Fuel Shed Smoke** (or upload a real `.mp4`/image clip).
 
 ## Key Capabilities
 - **Dual-Tier Telemetry + Video Pipeline:** Synchronizes drone telemetry (position, altitude, heading, battery, wind, weather, visibility, sensor mode, gate state) with visual detections across 11 geofenced property zones.

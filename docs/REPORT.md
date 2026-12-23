@@ -5,6 +5,8 @@ amankhan34356@gmail.com · [LinkedIn](https://www.linkedin.com/in/md-aman-alam-a
 **Live Prototype:** https://sentineldock-drone-agent.onrender.com/  
 **Date:** December 23, 2026  
 
+> **30-second reviewer tour on the live link:** Open the app → scrub to **`F-010`** (*Blue Ford F150, visit #2*) → scrub to **`F-022`** (*midnight loitering at Main Gate*) & click **Thermal** → switch the **Engine** dropdown to **Baseline A: Keyword Rules** to watch false positives spike, then back to **Proposed C** → open **Injection & Upload Lab** and click **Fuel Shed Smoke** to test live re-indexing.
+
 ---
 
 ## 1. The Problem & Why I Built It This Way
@@ -39,6 +41,9 @@ Instead, SentinelDock splits the work into a **fast deterministic reasoning core
    - **Proposed C (`context_agent`):** full SentinelDock pipeline with repeat-visit matching, dwell-time loitering, tailgating/multi-actor relational checks, authorized-schedule suppression, confidence gating, and a **hard rule that safety hazards (smoke/fire) are never suppressed**, even in dense fog or low confidence.
 5. **Hybrid Frame Index & Grounded Q&A (`backend/index.py`, `backend/qa_agent.py`)** — Every processed frame goes into an in-memory **SQLite FTS5** table (Porter-stemmed BM25 ranking) combined with pure-Python **TF-IDF word + character-3-gram cosine similarity** using **Reciprocal Rank Fusion (`k=40`)**. That gives both exact keyword hits and partial/morphological matching in ~0.5 ms without needing a separate vector database for the prototype. Follow-up Q&A routes questions through the index, entity memory, and alert store and returns clickable frame citations (`[F-010]`, `[F-022]`).
 
+![SentinelDock Command Center live on Render showing midnight loitering frame F-022](report_assets/01_command_center_f022.png)  
+*Figure 1 — Command Center (live on Render): Frame `F-022` (00:01) flagging CRITICAL loitering at Main Gate with live telemetry, rule trace, and recommended action.*
+
 ---
 
 ## 3. Assumptions & Tool Choices
@@ -59,6 +64,12 @@ I wrote a reproducible benchmark script (`eval/benchmark.py`) and ran all three 
 - **Low-Light & Fog Stress Test** (10 frames): fog/glare noise traps, low-confidence deer silhouette held for temporal check, creeping Black SUV confirmed across consecutive frames, and a thermal-fusion catch of a person hidden behind the Garage.
 
 ### 4.1 Ablation Results (from `eval/results.json`)
+
+![Entity Memory tab live on Render showing VEH-001 Blue Ford F150 repeat visit x2](report_assets/02_entity_memory.png)  
+*Figure 2 — Entity Memory (live on Render): Tracks `VEH-001` Blue Ford F150 (`REPEAT ×2`: Main Gate `08:12` → Garage `12:00`) and `PER-001` guard patrol. The `0.47ms` readout reflects live Render free-CPU timing with full FTS5 indexing enabled.*
+
+![Experiments & Scale dashboard showing ablation charts, table, and adversarial probes](report_assets/04_experiments_scale.png)  
+*Figure 3 — Experiments & Scale tab: Precision/Recall/F1 ablation charts, false-positive reduction, measured comparison table, disclosure note, and adversarial edge-case audit.*
 
 | Variant | Precision | Recall | F1 | FP Frames | FN Frames | Active Alerts | Suppressed | Repeat ID | Latency / Frame |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -90,6 +101,9 @@ I also wrote 4 nasty edge-case probes specifically to try to break the rules:
 - **Dynamic scenarios:** Evaluators can open **Injection & Upload Lab** to inject presets (`Midnight Loiterer`, `Repeat Blue Ford F150`, `Fuel Shed Smoke`, `Battery 11% + Wind 13.8 m/s`, `Main Gate Tailgate`, `Tree Shadow Noise`) or custom events and watch the pipeline re-run and re-index immediately.
 
 ### 4.5 Sample Outputs
+![Grounded Analyst Q&A live on Render with citations and expanded reasoning trace](report_assets/03_analyst_qa.png)  
+*Figure 4 — Grounded Analyst Q&A (live on Render): Answers inventory and repeat-visit questions strictly from memory and indexed frames, surfacing both repeat visitors (`VEH-001` and `PER-001`) with clickable frame citations and expandable reasoning trace.*
+
 - **Log:** `Blue Ford F150 spotted at Garage, 12:00 (visit #2 today).`
 - **Alert (CRITICAL):** `Person (dark hoodie) loitering at Main Gate, 00:01 (dwell 60s, seen in 2 frames).`  
   *Recommended action:* Activate drone spotlight and audible deterrence warning, verify gate/door lock remotely, and alert on-call security.

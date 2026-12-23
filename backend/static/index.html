@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelDock — Drone Security Analyst Agent</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Command Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M4 4l4 4m8 8l4 4M20 4l-4 4M8 16l-4 4"/>
+          <circle cx="4" cy="4" r="2"/><circle cx="20" cy="4" r="2"/>
+          <circle cx="4" cy="20" r="2"/><circle cx="20" cy="20" r="2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">SentinelDock</div>
+        <div class="brand-sub">
+          <span class="status-dot"></span>
+          <span>Drone Security Analyst Agent · SQLite FTS5 + Re-ID</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="control-group">
+        <span class="control-label">Mission</span>
+        <select id="missionSelect" aria-label="Select mission"></select>
+      </div>
+      <div class="control-group">
+        <span class="control-label">Engine</span>
+        <select id="modeSelect" aria-label="Select pipeline mode">
+          <option value="context_agent">Proposed C: Context Agent</option>
+          <option value="baseline_geofence">Baseline B: Geofence + Time</option>
+          <option value="baseline_keyword">Baseline A: Keyword Rules</option>
+        </select>
+      </div>
+      <button class="btn" id="settingsBtn" type="button">
+        <span id="geminiIndicator">●</span> Settings / VLM Key
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- One-Sentence AI Summary -->
+    <section class="summary-banner" aria-label="One-sentence mission summary">
+      <div class="summary-text">
+        <div class="summary-kicker">One-Sentence Mission Summary</div>
+        <div id="missionSummary">Loading mission telemetry and video index...</div>
+      </div>
+      <div class="flex-wrap">
+        <span class="source-pill" id="sourcePill">Simulated Structured</span>
+        <span class="source-pill" id="indexPill">FTS5 + TF-IDF RRF</span>
+      </div>
+    </section>
+
+    <div class="baseline-banner" id="baselineNotice" style="display:none;">
+      <span id="baselineNoticeText"></span>
+      <button class="btn btn-sm" id="backToAgentBtn" type="button">Switch Back to Proposed C</button>
+    </div>
+
+    <!-- KPI Row -->
+    <section class="kpi-row" aria-label="Key telemetry and security metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Indexed Frames</div>
+        <div class="kpi-val" id="kpiFrames">0</div>
+        <div class="kpi-sub" id="kpiFramesSub">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active Alerts</div>
+        <div class="kpi-val" id="kpiAlerts" style="color:var(--orange)">0</div>
+        <div class="kpi-sub" id="kpiAlertsSub">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Suppressed Noise</div>
+        <div class="kpi-val" id="kpiSuppressed" style="color:var(--emerald)">0</div>
+        <div class="kpi-sub" id="kpiSuppressedSub">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Tracked Entities</div>
+        <div class="kpi-val" id="kpiEntities" style="color:var(--accent)">0</div>
+        <div class="kpi-sub" id="kpiEntitiesSub">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Mean Latency</div>
+        <div class="kpi-val" id="kpiLatency">0.0ms</div>
+        <div class="kpi-sub">per frame (server pipeline)</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="command" role="tab">Command Center</button>
+      <button class="tab-btn" data-tab="index" role="tab">Frame Index &amp; Search <span class="tab-badge" id="badgeIndex">0</span></button>
+      <button class="tab-btn" data-tab="memory" role="tab">Entity Memory <span class="tab-badge" id="badgeMemory">0</span></button>
+      <button class="tab-btn" data-tab="qa" role="tab">Analyst Q&amp;A</button>
+      <button class="tab-btn" data-tab="lab" role="tab">Injection &amp; Upload Lab</button>
+      <button class="tab-btn" data-tab="eval" role="tab">Experiments &amp; Scale</button>
+    </nav>
+
+    <!-- TAB 1: COMMAND CENTER -->
+    <section class="tab-panel active" id="tab-command">
+      <div class="command-grid">
+        <!-- Tactical Map + Timeline -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <span id="frameHeaderTitle">Frame F-001</span>
+              <span id="frameHeaderSev" class="sev sev-INFO">INFO</span>
+            </div>
+            <div class="flex-wrap">
+              <button class="btn btn-sm btn-active" id="viewAutoBtn" type="button">Auto</button>
+              <button class="btn btn-sm" id="viewThermalBtn" type="button">Thermal</button>
+              <button class="btn btn-sm btn-active" id="toggleZonesBtn" type="button">Zones</button>
+            </div>
+          </div>
+          <div class="hud-strip">
+            <div class="hud-chip" id="hudTopLeft">DOCK-01 · 06:15</div>
+            <div class="hud-chip" id="hudTopRight">ALT 0m · BAT 100%</div>
+          </div>
+          <div class="map-stage" id="mapStage">
+            <div id="mapSvgHost" style="width:100%;height:100%;"></div>
+            <img id="uploadImgHost" class="upload-preview" alt="Uploaded surveillance frame" style="display:none;" />
+          </div>
+          <div class="playback-bar">
+            <div class="playback-row">
+              <div class="flex-wrap">
+                <button class="btn btn-sm" id="prevFrameBtn" type="button">◀ Prev</button>
+                <button class="btn btn-sm btn-primary" id="playBtn" type="button">▶ Play Mission</button>
+                <button class="btn btn-sm" id="nextFrameBtn" type="button">Next ▶</button>
+                <select id="speedSelect" aria-label="Playback speed" style="padding:3px 6px;font-size:11.5px;">
+                  <option value="1400">0.7x</option>
+                  <option value="950" selected>1x</option>
+                  <option value="500">2x</option>
+                </select>
+              </div>
+              <div class="mono small muted" id="playbackCounter">Frame 1 / 26</div>
+            </div>
+            <div class="timeline-strip" id="timelineStrip" aria-label="Mission threat timeline scrubber"></div>
+            <div class="flex-between small faint">
+              <span>Threat Timeline Scrubber (click any bar to jump)</span>
+              <span class="flex-wrap">
+                <span><span style="color:#ef4444">■</span> Critical</span>
+                <span><span style="color:#f97316">■</span> High</span>
+                <span><span style="color:#f59e0b">■</span> Medium</span>
+                <span><span style="color:#22c55e">■</span> Clear</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry & Current Frame Reasoning -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Live Telemetry &amp; Frame Analysis</div>
+            <span class="chip mono" id="frameZoneChip">zone</span>
+          </div>
+          <div class="card-body">
+            <div class="tel-grid" id="telemetryGrid"></div>
+
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;margin-bottom:10px;">
+              <div class="small faint" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Structured Event Log</div>
+              <div id="frameLogEntry" style="font-weight:700;font-size:13.5px;margin-top:2px;">—</div>
+              <div id="frameEnrichedDesc" class="muted small mt-8">—</div>
+              <div class="stage-timing-row" id="stageTimingRow"></div>
+            </div>
+
+            <div class="flex-between mb-8">
+              <strong class="small" style="text-transform:uppercase;letter-spacing:0.06em;color:var(--text-dim);">Frame Alerts &amp; Suppressed Decisions</strong>
+              <span class="mono small muted" id="frameAlertCounts">0 active · 0 suppressed</span>
+            </div>
+            <div class="stack-list scroll-y" style="max-height:245px;" id="frameDecisionsList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Mission-Wide Alert & Audit Feed -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Mission Security &amp; Safety Alert Stream</div>
+          <div class="flex-wrap">
+            <button class="btn btn-sm btn-active" data-af="all" type="button">All Active</button>
+            <button class="btn btn-sm" data-af="CRITICAL" type="button">Critical</button>
+            <button class="btn btn-sm" data-af="HIGH" type="button">High</button>
+            <button class="btn btn-sm" data-af="safety" type="button">Safety</button>
+            <button class="btn btn-sm" data-af="suppressed" type="button">Suppressed Audit</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="stack-list scroll-y" style="max-height:310px;" id="missionAlertsStream"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FRAME INDEX & SEARCH -->
+    <section class="tab-panel" id="tab-index">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Hybrid Frame-by-Frame Index (SQLite FTS5 BM25 + TF-IDF Cosine + RRF)</div>
+          <span class="chip mono" id="indexMetaChip">0 indexed</span>
+        </div>
+        <div class="card-body">
+          <div class="filter-bar">
+            <div class="field">
+              <label for="searchQuery">Semantic / Keyword Query</label>
+              <input id="searchQuery" type="text" placeholder="e.g. show all truck events, loitering midnight, battery..." />
+            </div>
+            <div class="field">
+              <label for="filterClass">Object Class</label>
+              <select id="filterClass">
+                <option value="">All</option>
+                <option value="vehicle">Vehicle</option>
+                <option value="person">Person</option>
+                <option value="hazard">Hazard</option>
+                <option value="animal">Animal</option>
+                <option value="noise">Noise</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filterZone">Zone</label>
+              <select id="filterZone"><option value="">All Zones</option></select>
+            </div>
+            <div class="field">
+              <label for="filterSev">Severity</label>
+              <select id="filterSev">
+                <option value="">All</option>
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="LOW">LOW</option>
+                <option value="INFO">INFO</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filterStart">From (HH:MM)</label>
+              <input id="filterStart" type="time" />
+            </div>
+            <div class="field">
+              <label for="filterEnd">To (HH:MM)</label>
+              <input id="filterEnd" type="time" />
+            </div>
+            <div class="flex-wrap">
+              <button class="btn btn-primary" id="runSearchBtn" type="button">Search</button>
+              <button class="btn" id="clearSearchBtn" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div class="flex-wrap mb-8">
+            <span class="small faint">Quick queries:</span>
+            <button class="chip chip-click" data-sq="show all truck events">show all truck events</button>
+            <button class="chip chip-click" data-sq="Blue Ford F150 garage">Blue Ford F150 garage</button>
+            <button class="chip chip-click" data-sq="person loitering main gate">person loitering main gate</button>
+            <button class="chip chip-click" data-sq="battery low return to dock">battery low</button>
+            <button class="chip chip-click" data-sq="fire smoke fuel shed">fire / smoke</button>
+            <button class="chip chip-click" data-sq="thermal concealed">thermal concealed</button>
+          </div>
+
+          <div class="small muted mb-8" id="searchStatusLine">Showing all indexed frames.</div>
+          <div class="stack-list scroll-y" style="max-height:520px;" id="searchResultsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ENTITY MEMORY -->
+    <section class="tab-panel" id="tab-memory">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Cross-Frame Entity Re-Identification &amp; Episodic Property Memory</div>
+          <span class="small muted">Tracks visits across ≥10 min return gaps, dwell duration &amp; zone transitions</span>
+        </div>
+        <div class="card-body">
+          <div class="entity-grid" id="entityGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ANALYST Q&A -->
+    <section class="tab-panel" id="tab-qa">
+      <div class="qa-layout">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Grounded Follow-Up Q&amp;A Agent</div>
+            <span class="source-pill" id="qaModePill">Deterministic Grounded</span>
+          </div>
+          <div class="card-body">
+            <div class="chat-box" id="chatBox"></div>
+            <div class="qa-input-row">
+              <input id="qaInput" type="text" placeholder="Ask about this mission, e.g. 'What objects were in the video?'" />
+              <button class="btn btn-primary" id="qaSendBtn" type="button">Ask Agent</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Suggested Follow-Ups</div></div>
+          <div class="card-body">
+            <div class="stack-list" id="qaSuggestions">
+              <button class="preset-btn" data-qa="What objects were in the video?">What objects were in the video?</button>
+              <button class="preset-btn" data-qa="Which vehicle entered twice today?">Which vehicle entered twice today?</button>
+              <button class="preset-btn" data-qa="Summarize the mission in one sentence.">Summarize the mission in one sentence.</button>
+              <button class="preset-btn" data-qa="Why were some events suppressed?">Why were some events suppressed?</button>
+              <button class="preset-btn" data-qa="List all critical alerts and recommendations.">List all critical alerts &amp; actions.</button>
+              <button class="preset-btn" data-qa="Was there any loitering at Main Gate around midnight?">Loitering at Main Gate at midnight?</button>
+            </div>
+            <div class="small faint mt-12">
+              Every answer cites exact indexed frame IDs. Click any citation pill to jump directly to that frame on the Command Center map. Add a Gemini API key in <strong>Settings</strong> to enable live LLM synthesis strictly grounded on those retrieved citations.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: INJECTION & UPLOAD LAB -->
+    <section class="tab-panel" id="tab-lab">
+      <div class="two-col">
+        <!-- Dynamic Injection -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Dynamic Event &amp; Emergency Injection</div>
+            <button class="btn btn-sm btn-danger" id="resetMissionBtn" type="button">↺ Reset Mission</button>
+          </div>
+          <div class="card-body">
+            <p class="small muted mb-8">Inject real-time events into the active mission. SentinelDock re-runs the 5-stage pipeline, updates cross-frame memory, and re-indexes SQLite FTS5 instantly.</p>
+            <div class="preset-grid">
+              <button class="preset-btn" data-preset="midnight_loiter">
+                <strong>Midnight Loiterer</strong>
+                <div class="small faint">3 pacing frames at Main Gate (00:45)</div>
+              </button>
+              <button class="preset-btn" data-preset="repeat_f150">
+                <strong>Repeat Blue Ford F150</strong>
+                <div class="small faint">Triggers return-visit memory match</div>
+              </button>
+              <button class="preset-btn" data-preset="fuel_smoke">
+                <strong>Fuel Shed Smoke</strong>
+                <div class="small faint">Critical safety hazard alert</div>
+              </button>
+              <button class="preset-btn" data-preset="low_battery_rtl">
+                <strong>Battery 11% + Wind 13.8 m/s</strong>
+                <div class="small faint">Flight safety RTD + gust advisory</div>
+              </button>
+              <button class="preset-btn" data-preset="tailgate">
+                <strong>Main Gate Tailgate</strong>
+                <div class="small faint">Unregistered sedan through open gate</div>
+              </button>
+              <button class="preset-btn" data-preset="shadow_noise">
+                <strong>Tree Shadow Noise</strong>
+                <div class="small faint">Tests false-positive suppression</div>
+              </button>
+            </div>
+
+            <div style="border-top:1px solid var(--border);padding-top:10px;">
+              <div class="small" style="font-weight:700;margin-bottom:8px;">Custom Event Builder</div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="injLabel">Object Label</label>
+                  <input id="injLabel" type="text" value="Silver Delivery Truck" />
+                </div>
+                <div class="field">
+                  <label for="injClass">Class</label>
+                  <select id="injClass">
+                    <option value="vehicle">vehicle</option>
+                    <option value="person">person</option>
+                    <option value="hazard">hazard</option>
+                    <option value="animal">animal</option>
+                    <option value="noise">noise</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="injZone">Zone</label>
+                  <select id="injZone"></select>
+                </div>
+                <div class="field">
+                  <label for="injTime">Clock Time</label>
+                  <input id="injTime" type="time" value="01:30" />
+                </div>
+                <div class="field">
+                  <label for="injConf">Confidence</label>
+                  <input id="injConf" type="number" min="0.1" max="1" step="0.05" value="0.90" />
+                </div>
+                <div class="field">
+                  <label for="injFrames">Repeat Frames (dwell)</label>
+                  <input id="injFrames" type="number" min="1" max="5" value="2" />
+                </div>
+              </div>
+              <div class="flex-between mt-8">
+                <label class="small muted"><input type="checkbox" id="injAuth" /> Authorized</label>
+                <button class="btn btn-primary" id="injectCustomBtn" type="button">Inject &amp; Analyze</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real Video / Image Uploader -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Real Video / Image Upload Analyzer</div>
+            <span class="source-pill" id="uploadModeBadge">Browser Canvas → Heuristic</span>
+          </div>
+          <div class="card-body">
+            <p class="small muted mb-8">Upload a real <code>.mp4/.mov/.webm</code> clip or up to 12 <code>.jpg/.png</code> frames. Keyframes are sampled client-side via HTML5 Canvas (zero server ffmpeg needed). With a <strong>Gemini API key</strong> set in Settings, real VLM object detection runs on every frame.</p>
+            <div class="form-grid-2 mb-8">
+              <div class="field">
+                <label for="uploadMissionName">Mission Name</label>
+                <input id="uploadMissionName" type="text" value="Uploaded Drone Clip" />
+              </div>
+              <div class="field">
+                <label for="uploadZone">Property Zone</label>
+                <select id="uploadZone"></select>
+              </div>
+            </div>
+            <label class="dropzone" id="uploadDropzone" style="display:block;">
+              <input id="uploadInput" type="file" accept="video/*,image/*" multiple style="display:none;" />
+              <div style="font-weight:700;margin-bottom:4px;">Click to select video or image frames</div>
+              <div class="small faint">Supports MP4, WebM, MOV, JPG, PNG · Max 12 keyframes sampled</div>
+            </label>
+            <div class="small muted mt-8" id="uploadStatus">No file selected.</div>
+            <div id="uploadThumbs" class="flex-wrap mt-8"></div>
+            <div class="flex-between mt-12">
+              <label class="small muted"><input type="checkbox" id="useGeminiUpload" /> Use Live Gemini VLM (if key set)</label>
+              <button class="btn btn-primary" id="analyzeUploadBtn" type="button" disabled>Process &amp; Open Mission</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: EXPERIMENTS & SCALE -->
+    <section class="tab-panel" id="tab-eval">
+      <div class="two-col mb-8" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Ablation Benchmark — Precision / Recall / F1</div></div>
+          <div class="card-body" id="ablationChartHost"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">False Positive Reduction Across 48 Frames</div></div>
+          <div class="card-body" id="fpChartHost"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <div class="card-title">Measured Evaluation Results (from <code>eval/benchmark.py</code>)</div>
+          <span class="source-pill" id="evalSummaryPill">Verified Run</span>
+        </div>
+        <div class="card-body" style="overflow-x:auto;">
+          <table class="data-table" id="evalTable"></table>
+          <div class="alert-rec mt-8" id="evalDisclosure" style="font-size:11.5px;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <div class="card-title">Adversarial Edge-Case Probes (Honest Failure-Mode Audit)</div>
+          <span class="chip mono">Known Limitations</span>
+        </div>
+        <div class="card-body" style="overflow-x:auto;">
+          <table class="data-table" id="advTable"></table>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Hybrid Frame Index Retrieval Benchmark</div>
+            <span class="chip mono" id="retrievalPill">—</span>
+          </div>
+          <div class="card-body" style="overflow-x:auto;">
+            <table class="data-table" id="retrievalTable"></table>
+          </div>
+        </div>
+
+        <!-- Scaling Estimator -->
+        <div class="card">
+          <div class="card-head"><div class="card-title">Fleet Scaling &amp; Cost Estimator</div></div>
+          <div class="card-body">
+            <div class="slider-grid">
+              <div class="field">
+                <label>Docked Drones: <span class="mono" id="lblDrones">10</span></label>
+                <input id="sldDrones" type="range" min="1" max="1000" value="10" />
+              </div>
+              <div class="field">
+                <label>Sampling FPS: <span class="mono" id="lblFps">1.0</span></label>
+                <input id="sldFps" type="range" min="0.5" max="5" step="0.5" value="1" />
+              </div>
+              <div class="field">
+                <label>Tier-1 → VLM Escalation: <span class="mono" id="lblEsc">8%</span></label>
+                <input id="sldEsc" type="range" min="1" max="100" value="8" />
+              </div>
+              <div class="field">
+                <label>Retention Days: <span class="mono" id="lblRet">30</span></label>
+                <input id="sldRet" type="range" min="7" max="365" value="30" />
+              </div>
+            </div>
+            <div class="scale-out-grid" id="scaleOutputs"></div>
+            <div class="alert-rec mt-8 small" id="scaleArchTier">—</div>
+            <div class="small faint mt-8">Assumptions: 6 patrol hrs/drone/day, ~120 KB JPEG frame, ~0.00015 USD per VLM-escalated frame (Flash-tier pricing estimate), 1.5 KB structured index row. Adjust sliders to compare naive 100% VLM vs dual-tier gated architecture.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-box">
+      <div class="flex-between mb-8">
+        <strong style="font-size:15px;">Settings — Optional Live Gemini VLM</strong>
+        <button class="btn btn-sm" id="closeSettingsBtn" type="button">✕</button>
+      </div>
+      <p class="small muted mb-8">
+        SentinelDock runs 100% offline with zero keys required. Optionally paste a Gemini API key below (kept only in browser session memory and forwarded via <code>X-Gemini-Api-Key</code> header — never stored on the server) to enable live VLM captioning on uploads and LLM-polished Q&amp;A.
+      </p>
+      <div class="field mb-8">
+        <label for="geminiKeyInput">Gemini API Key</label>
+        <input id="geminiKeyInput" type="password" placeholder="AIza..." />
+      </div>
+      <div class="flex-between mt-12">
+        <button class="btn btn-danger btn-sm" id="clearKeyBtn" type="button">Clear Key</button>
+        <button class="btn btn-primary" id="saveKeyBtn" type="button">Save for Session</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

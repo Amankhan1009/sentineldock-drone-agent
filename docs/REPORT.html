@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelDock — Technical Report · Md Aman Alam</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --body: #1e293b;
+      --muted: #475569;
+      --faint: #64748b;
+      --line: #dbe3ef;
+      --soft: #f4f7fb;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --accent-bg: #e0f2fe;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+
+    @page {
+      size: A4;
+      margin: 15mm 14mm 15mm 14mm;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #e9eef5;
+      color: var(--body);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.58;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .print-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 9px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+
+    .print-bar button {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sheet {
+      max-width: 820px;
+      margin: 24px auto 40px;
+      background: #fff;
+      padding: 38px 44px;
+      border-radius: 10px;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    header.cover {
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-dark);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 27px;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+    }
+
+    .meta-grid a {
+      color: var(--accent-dark);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    h2 {
+      margin: 26px 0 10px;
+      font-size: 17px;
+      color: var(--ink);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 5px;
+      letter-spacing: -0.01em;
+      break-after: avoid;
+    }
+
+    h3 {
+      margin: 16px 0 6px;
+      font-size: 14px;
+      color: var(--ink);
+      break-after: avoid;
+    }
+
+    p { margin: 0 0 10px; }
+    ul, ol { margin: 4px 0 12px 20px; padding: 0; }
+    li { margin-bottom: 5px; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.8px;
+      background: #f1f5f9;
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    .callout {
+      background: var(--accent-bg);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 12px 0;
+      font-size: 12.8px;
+      break-inside: avoid;
+    }
+
+    .callout-amber {
+      background: var(--amber-bg);
+      border-left: 3.5px solid var(--amber);
+      color: #78350f;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 16px 0 18px;
+      break-inside: avoid;
+    }
+
+    .kpi {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .kpi strong {
+      display: block;
+      font-size: 20px;
+      color: var(--accent-dark);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 12px;
+      break-inside: avoid;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--soft);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr.highlight td {
+      background: #f0f9ff;
+      font-weight: 600;
+    }
+
+    .num {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-pass { background: var(--green-bg); color: var(--green); }
+    .badge-limit { background: var(--amber-bg); color: var(--amber); }
+
+    figure {
+      margin: 14px 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+      break-inside: avoid;
+    }
+
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    figcaption {
+      background: var(--soft);
+      border-top: 1px solid var(--line);
+      padding: 7px 11px;
+      font-size: 11.4px;
+      color: var(--muted);
+    }
+
+    .diagram-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafc;
+      padding: 12px;
+      margin: 12px 0 16px;
+      break-inside: avoid;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .sample-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 15px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      line-height: 1.65;
+      break-inside: avoid;
+    }
+
+    .sample-box .tag { color: #38bdf8; font-weight: 700; }
+    .sample-box .crit { color: #fca5a5; font-weight: 700; }
+    .sample-box .ok { color: #86efac; font-weight: 700; }
+
+    .two-col-figs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      break-inside: avoid;
+    }
+
+    .page-break { page-break-before: always; break-before: page; }
+
+    footer.doc-foot {
+      margin-top: 26px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 11.2px;
+      color: var(--faint);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .print-bar { display: none; }
+      .sheet {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        border-radius: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <span><strong>Export Tip:</strong> Click Print / Save as PDF → enable <em>Background graphics</em> → Save as <code>SentinelDock_Report_Md_Aman_Alam.pdf</code></span>
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <article class="sheet">
+    <!-- COVER / HEADER -->
+    <header class="cover">
+      <div class="kicker">FlytBase Hiring Assignment · Agentic AI Engineer</div>
+      <h1>SentinelDock: Drone Security Analyst Agent</h1>
+      <p class="subtitle">A dual-tier, memory-aware prototype for autonomous docked-drone perimeter monitoring, hybrid frame indexing, and grounded security Q&amp;A.</p>
+      <div class="meta-grid">
+        <div><strong>Author:</strong> Md Aman Alam</div>
+        <div><strong>Date:</strong> December 23, 2026</div>
+        <div><strong>Email:</strong> <a href="mailto:amankhan34356@gmail.com">amankhan34356@gmail.com</a></div>
+        <div><strong>LinkedIn:</strong> <a href="https://www.linkedin.com/in/md-aman-alam-a04552289/">md-aman-alam-a04552289</a></div>
+        <div style="grid-column: 1 / -1;"><strong>Live Deployed App:</strong> <a href="https://sentineldock-drone-agent.onrender.com/">https://sentineldock-drone-agent.onrender.com/</a></div>
+      </div>
+    </header>
+
+    <div class="kpi-strip">
+      <div class="kpi"><strong>17 → 0</strong><span>FP Frames (vs. Baseline A)</span></div>
+      <div class="kpi"><strong>34.3%</strong><span>Lower Total Alert Volume</span></div>
+      <div class="kpi"><strong>100%</strong><span>Search Hit@3 (0.513 ms)</span></div>
+      <div class="kpi"><strong>18/18</strong><span>Automated Pytest Checks</span></div>
+    </div>
+
+    <!-- 1. PROBLEM & FEATURE SPEC -->
+    <h2>1. The Problem &amp; Feature Spec</h2>
+    <p>When a docked drone watches a property every day, raw video and telemetry create two bad outcomes for the person who actually owns the site. Either the system looks at every clip independently—never realizing the same blue Ford F150 showed up twice—or it sends so many noisy alerts (tree shadows, passing cars on the road outside, the scheduled guard walking his beat) that operators stop paying attention and miss a real midnight intrusion.</p>
+    <p>The value to a property owner is straightforward: turn raw drone telemetry and video frames into a calm, searchable analyst that remembers earlier sightings, suppresses predictable noise, raises real security and safety threats immediately, and tells you what action to take next.</p>
+
+    <h3>Core Requirements</h3>
+    <ul>
+      <li><strong>Context-aware event logging:</strong> Pair every frame with drone telemetry (position, altitude, battery, wind, visibility, weather, sensor mode, gate barrier state) and map detections onto named property zones so logs read cleanly (e.g., <em>"Blue Ford F150 spotted at Garage, 12:00 (visit #2 today)."</em>).</li>
+      <li><strong>Stateful alerting &amp; safety rules:</strong> Track entities across the full mission to catch return visits, dwell-time loitering, tailgating behind an authorized vehicle, multi-person fence breaches, smoke/fire hazards, and flight-safety issues (low battery RTD, high wind), while keeping an audit trail for suppressed benign events.</li>
+      <li><strong>Queryable frame-by-frame index &amp; Q&amp;A:</strong> Index every frame for filtering by time window (including overnight wrap-around like <code>23:50–00:10</code>), object, zone, or plain English (<code>"show all truck events"</code>), generate a one-sentence summary, and answer follow-up questions with clickable frame ID citations.</li>
+    </ul>
+    <p><strong>Non-goals (prototype scope):</strong> Live MAVLink/RTK drone flight control (alerts recommend actions for humans or downstream APIs), multi-tenant login/auth, and training custom detectors from scratch.</p>
+
+    <!-- 2. ARCHITECTURE -->
+    <h2>2. Approach &amp; System Architecture</h2>
+    <p>I avoided wiring every video frame straight into a Vision-Language Model (VLM). At fleet scale, running a VLM on every frame is slow, expensive, and unnecessary when most frames are empty grass or routine daytime movement. SentinelDock separates a <strong>fast deterministic reasoning core</strong> from an <strong>optional VLM layer</strong>:</p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 760 158" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SentinelDock five-stage data pipeline diagram">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 z" fill="#0284c7"/>
+          </marker>
+        </defs>
+        <text x="12" y="18" fill="#0f172a" font-size="11" font-weight="700">PROTOTYPE DATA PIPELINE (FASTAPI + PYTHON + SQLITE FTS5)</text>
+        <!-- Boxes -->
+        <rect x="12" y="34" width="114" height="70" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3"/>
+        <text x="69" y="57" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0c4a6e">1. Ingestion</text>
+        <text x="69" y="73" text-anchor="middle" font-size="9.5" fill="#1e293b">Telemetry + Frames</text>
+        <text x="69" y="86" text-anchor="middle" font-size="8.8" fill="#475569">(Sim / Inject / Upload)</text>
+
+        <line x1="126" y1="69" x2="146" y2="69" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="148" y="34" width="114" height="70" rx="8" fill="#fff" stroke="#64748b" stroke-width="1.2"/>
+        <text x="205" y="57" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">2. Geofence</text>
+        <text x="205" y="73" text-anchor="middle" font-size="9.5" fill="#1e293b">11 Property Zones</text>
+        <text x="205" y="86" text-anchor="middle" font-size="8.8" fill="#475569">Hours &amp; Schedules</text>
+
+        <line x1="262" y1="69" x2="282" y2="69" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="284" y="34" width="118" height="70" rx="8" fill="#fff" stroke="#64748b" stroke-width="1.2"/>
+        <text x="343" y="57" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">3. Re-ID Memory</text>
+        <text x="343" y="73" text-anchor="middle" font-size="9.5" fill="#1e293b">EntityTrack Store</text>
+        <text x="343" y="86" text-anchor="middle" font-size="8.8" fill="#475569">Visits (≥10m) &amp; Dwell</text>
+
+        <line x1="402" y1="69" x2="422" y2="69" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="424" y="34" width="122" height="70" rx="8" fill="#fff" stroke="#64748b" stroke-width="1.2"/>
+        <text x="485" y="57" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">4. Rule Engine</text>
+        <text x="485" y="73" text-anchor="middle" font-size="9.5" fill="#1e293b">Alerts + Suppression</text>
+        <text x="485" y="86" text-anchor="middle" font-size="8.8" fill="#475569">Traces &amp; Actions</text>
+
+        <line x1="546" y1="69" x2="566" y2="69" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="568" y="34" width="180" height="70" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.3"/>
+        <text x="658" y="55" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14532d">5. Hybrid Index &amp; UI</text>
+        <text x="658" y="71" text-anchor="middle" font-size="9.3" fill="#1e293b">SQLite FTS5 + TF-IDF RRF</text>
+        <text x="658" y="84" text-anchor="middle" font-size="8.8" fill="#166534">Dashboard · Q&amp;A · Summary</text>
+
+        <!-- Optional VLM bar -->
+        <rect x="148" y="118" width="466" height="28" rx="6" fill="#fef3c7" stroke="#d97706" stroke-dasharray="4,3"/>
+        <text x="381" y="136" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400e">Optional Gemini VLM Layer (REST via httpx): live upload detection &amp; cited Q&amp;A polish when user supplies key</text>
+      </svg>
+    </div>
+
+    <ul>
+      <li><strong>Geofence &amp; Schedule Map (<code>backend/property_map.py</code>):</strong> 100m × 100m estate split into 11 priority-ordered zones, including an exterior public road (<code>east_road</code>) to ignore drive-by traffic and overnight wrap-around hours (e.g., <code>22:00–06:00</code>).</li>
+      <li><strong>Honest Multi-Source Perception:</strong> Demo missions use clearly labeled <code>simulated_structured</code> detections so the deployed app always runs instantly with zero API cost. Real uploaded <code>.mp4/.mov/.webm</code> videos or images are sampled directly in the browser using HTML5 <code>&lt;canvas&gt;</code> (no server <code>ffmpeg</code> required), labeled <code>client_heuristic</code> unless a user adds a Gemini API key for live VLM detection.</li>
+      <li><strong>Entity Memory (<code>backend/reid_memory.py</code>):</strong> Links sightings across a mission via plate/appearance keys plus spatial-temporal fallback. Gaps of <code>≥600s</code> count as a new visit; staying inside one zone accumulates continuous dwell time for loitering.</li>
+      <li><strong>Dual-Tier Rules (<code>backend/rules.py</code>):</strong> Supports live switching across 3 modes (<code>baseline_keyword</code>, <code>baseline_geofence</code>, <code>context_agent</code>). Hard invariant: <strong>safety hazards (smoke/fire) are never suppressed</strong>, even in fog or low confidence.</li>
+      <li><strong>Hybrid Index (<code>backend/index.py</code>):</strong> In-memory SQLite <strong>FTS5 BM25</strong> (Porter stemmer) fused via <strong>Reciprocal Rank Fusion (<code>k=40</code>)</strong> with pure-Python <strong>TF-IDF word + character-3-gram cosine similarity</strong>, plus structured time/zone/class/severity filters.</li>
+    </ul>
+
+    <figure>
+      <img src="report_assets/01_command_center_f022.png" alt="SentinelDock Command Center live on Render showing midnight loitering frame F-022" />
+      <figcaption><strong>Figure 1 — Command Center (live Render deployment):</strong> Frame <code>F-022</code> (00:01) flagging <em>CRITICAL Person loitering at Main Gate</em> with live telemetry, rule trace, recommended action, and non-overlapping HUD strip above the SVG map.</figcaption>
+    </figure>
+
+    <!-- 3. TOOL CHOICES & ASSUMPTIONS -->
+    <h2>3. Key Assumptions &amp; Tool Choices</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:24%;">Decision</th>
+          <th style="width:26%;">What I Chose</th>
+          <th>Why Over Alternatives</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Backend API</td>
+          <td>FastAPI + Pydantic v2</td>
+          <td>Strict telemetry/detection schemas, async support for optional VLM calls, tiny Docker footprint.</td>
+        </tr>
+        <tr>
+          <td>Frame-by-Frame Index</td>
+          <td>SQLite FTS5 + TF-IDF Cosine + RRF</td>
+          <td>Zero external DB infrastructure on free hosting, real BM25 Porter stemming + partial-word matching in ~0.5 ms. Production path moves to Postgres + <code>pgvector</code> or Qdrant.</td>
+        </tr>
+        <tr>
+          <td>Frontend Dashboard</td>
+          <td>Plain ES Modules + Inline SVG</td>
+          <td>No fragile bundler/build issues, sharp aerial map at any zoom, instant Render deploys, native Canvas video frame sampling.</td>
+        </tr>
+        <tr>
+          <td>Optional VLM</td>
+          <td>Gemini REST via <code>httpx</code></td>
+          <td>Structured JSON multimodal output with zero heavy SDK bloat; app works 100% offline/free without a key.</td>
+        </tr>
+        <tr>
+          <td>Hosting</td>
+          <td>Render Web Service (<code>render.yaml</code>)</td>
+          <td>One public link serving both API and dashboard cleanly without exposing keys or needing separate frontend/backend deploys.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="subtitle" style="font-size:12px;margin-top:-4px;"><strong>Assumptions:</strong> Fixed 100m × 100m site with dock at (50m, 50m); <code>600s</code> return-visit gap; zone loitering thresholds from <code>45s</code> (<code>fuel_shed</code>, <code>west_fence</code>, <code>drone_dock</code>) to <code>180s</code> (<code>loading_dock</code>, <code>south_lawn</code>). Preloaded missions simulate structured perception to isolate reasoning, memory, and indexing behavior.</p>
+
+    <div class="page-break"></div>
+
+    <!-- 4. LIVE PRODUCT VIEWS -->
+    <h2>4. Live Feature Walkthrough (Screenshots from Render)</h2>
+    <div class="two-col-figs">
+      <figure>
+        <img src="report_assets/02_entity_memory.png" alt="Entity Memory tab showing Blue Ford F150 repeat visit x2" />
+        <figcaption><strong>Figure 2 — Entity Memory:</strong> Tracks <code>VEH-001</code> <em>Blue Ford F150</em> (<code>REPEAT ×2</code>: Main Gate <code>08:12</code> → Garage <code>12:00</code>) and <code>PER-001</code> guard patrol. Note: the <code>0.47ms</code> readout reflects live Render free-CPU timing with full FTS5 indexing enabled.</figcaption>
+      </figure>
+      <figure>
+        <img src="report_assets/03_analyst_qa.png" alt="Grounded Analyst Q&A showing citations and expanded reasoning trace" />
+        <figcaption><strong>Figure 3 — Grounded Analyst Q&amp;A:</strong> Answers inventory and repeat-visit questions strictly from memory and indexed frames, surfacing both repeat visitors (<code>VEH-001</code> and <code>PER-001</code>) with clickable frame citations and expandable reasoning trace.</figcaption>
+      </figure>
+    </div>
+
+    <h3>Representative Output Examples</h3>
+    <div class="sample-box">
+      <div><span class="tag">[LOG]</span> Blue Ford F150 spotted at Garage, 12:00 (visit #2 today).</div>
+      <div><span class="crit">[CRITICAL ALERT · SEC-LOITERING]</span> Person (dark hoodie) loitering at Main Gate, 00:01 (dwell 60s, seen in 2 frames).</div>
+      <div>&nbsp;&nbsp;<span class="ok">↳ Recommended Action:</span> Activate drone spotlight and audible deterrence warning, verify gate/door lock remotely, and alert on-call security.</div>
+      <div><span class="tag">[ONE-SENTENCE SUMMARY]</span> Across 26 frames (06:15–00:09), SentinelDock monitored 24h Perimeter Watch and flagged a repeat Blue Ford F150 (2 visits across Main Gate and Driveway), midnight/after-hours loitering at Main Gate (00:01), a thermal-confirmed concealed person at Main Gate, and a low-battery RTD warning (00:06), while suppressing 12 benign or low-confidence event(s).</div>
+    </div>
+
+    <!-- 5. EXPERIMENTS & VERIFIED BENCHMARKS -->
+    <h2>5. Experiments, Verification &amp; Honest Bug Audit</h2>
+    <p>All metrics below were produced by running <code>python3 -m eval.benchmark</code> (saved in <code>eval/results.json</code>) across all three labeled missions (<strong>48 total frames</strong>: <em>24h Perimeter Watch</em>, <em>Emergency Response Drill</em>, and <em>Low-Light &amp; Fog Stress Test</em>).</p>
+
+    <figure>
+      <img src="report_assets/04_experiments_scale.png" alt="Experiments & Scale tab showing SVG charts, ablation table, and adversarial probes" />
+      <figcaption><strong>Figure 4 — Experiments &amp; Scale Dashboard:</strong> Live ablation bar charts, false-positive reduction, measured comparison table, disclosure note, and adversarial edge-case audit.</figcaption>
+    </figure>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Pipeline Variant</th>
+          <th class="num">Precision</th>
+          <th class="num">Recall</th>
+          <th class="num">F1</th>
+          <th class="num">FP</th>
+          <th class="num">FN</th>
+          <th class="num">Alerts</th>
+          <th class="num">Suppressed</th>
+          <th class="num">Repeat ID</th>
+          <th class="num">Latency/f</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Baseline A: Keyword Rules</td>
+          <td class="num">48.5%</td>
+          <td class="num">100.0%</td>
+          <td class="num">65.3%</td>
+          <td class="num">17</td>
+          <td class="num">0</td>
+          <td class="num">35</td>
+          <td class="num">0</td>
+          <td class="num">0/1</td>
+          <td class="num">0.016 ms</td>
+        </tr>
+        <tr>
+          <td>Baseline B: Geofence + Time</td>
+          <td class="num">79.0%</td>
+          <td class="num">93.8%</td>
+          <td class="num">85.7%</td>
+          <td class="num">4</td>
+          <td class="num">1</td>
+          <td class="num">21</td>
+          <td class="num">0</td>
+          <td class="num">0/1</td>
+          <td class="num">0.012 ms</td>
+        </tr>
+        <tr class="highlight">
+          <td>Proposed C: SentinelDock</td>
+          <td class="num">100.0%</td>
+          <td class="num">100.0%</td>
+          <td class="num">100.0%</td>
+          <td class="num">0</td>
+          <td class="num">0</td>
+          <td class="num">23</td>
+          <td class="num">16</td>
+          <td class="num">1/1</td>
+          <td class="num">0.057 ms</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-amber">
+      <strong>Transparency note on 100% F1:</strong> Because the 48 simulated frames were authored alongside the rule engine, Proposed C's 100% F1 validates <em>reasoning, geofencing, memory, and suppression consistency</em>—not real-world VLM accuracy on noisy drone video. Also, Proposed C emits 23 active alerts vs. Baseline B's 21 because multi-threat emergency frames (<code>F-025</code>, <code>E-006</code>, <code>E-007</code>, <code>E-010</code>) intentionally emit both the security/safety alert and the distinct telemetry/multi-actor alert. Frame-level FPs drop <strong>17 → 4 → 0</strong>, and total alerts drop <strong>34.3%</strong> vs. Baseline A.
+    </div>
+
+    <h3>Hybrid Search Benchmark &amp; Real Bug Caught in Testing</h3>
+    <p>Across 6 natural-language queries on <em>24h Perimeter Watch</em> (<code>"show all truck events"</code>, <code>"Blue Ford F150 garage"</code>, <code>"person loitering main gate midnight"</code>, <code>"battery low return to dock"</code>, <code>"white delivery van loading dock"</code>, <code>"security guard north fence"</code>), retrieval achieved <strong>100% Hit@3 (6/6)</strong> at <strong>0.513 ms avg query latency</strong>. During live browser testing, <code>"show all truck events"</code> returned <code>F-017</code> (an empty night sweep containing <em>"no intrusions"</em>) because the char 3-gram <code>"tru"</code> matched inside <em>"intrusions"</em>. Tightening the TF-IDF cosine cutoff from <code>0.04</code> to <code>0.10</code> removed that weak match cleanly.</p>
+
+    <h3>Adversarial Edge-Case Audit</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:27%;">Edge-Case Probe</th>
+          <th style="width:22%;">Observed</th>
+          <th style="width:11%;">Status</th>
+          <th>Takeaway / Fix</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Two different blue Ford F150s with no plate/tag</td>
+          <td><code>1 track (repeat=True)</code></td>
+          <td><span class="badge badge-limit">LIMIT</span></td>
+          <td>Fallback color + model key collides without CLIP/OSNet embeddings or LPR plates.</td>
+        </tr>
+        <tr>
+          <td>Faint smoke (<code>0.39</code>) near Fuel Shed in fog</td>
+          <td><code>safety_alerts=1</code></td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>Hazard zero-suppression carve-out prevents fog gating from hiding early fires.</td>
+        </tr>
+        <tr>
+          <td>Authorized guard at <code>22:05</code> (5 min past <code>22:00</code> shift)</td>
+          <td><code>CTX-OFF-SHIFT-AUTH</code></td>
+          <td><span class="badge badge-pass">FIXED</span></td>
+          <td><strong>Real bug caught:</strong> first run dropped this silently (0 active, 0 suppressed). Added LOW handover verification rule.</td>
+        </tr>
+        <tr>
+          <td>Shadow misclassified as person (<code>0.52</code> conf)</td>
+          <td><code>active_alerts=1 (HIGH)</code></td>
+          <td><span class="badge badge-limit">LIMIT</span></td>
+          <td>Single-frame rule fires just above <code>0.48</code>; add 2-frame hysteresis for borderline non-hazards.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><strong>Automated tests &amp; checks:</strong> <code>18/18 pytest</code> passing (<code>test_pipeline.py</code>, <code>test_index_and_qa.py</code>, <code>test_api.py</code>), <code>ruff</code> clean, <code>node --check</code> clean on all ES modules, plus interactive live event injection &amp; reset in the deployed UI.</p>
+
+    <!-- 6. SCALING -->
+    <h2>6. Scaling From 1 Dock to 1,000 Drones</h2>
+    <div class="diagram-box">
+      <svg viewBox="0 0 760 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Production fleet scaling architecture diagram">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 z" fill="#475569"/>
+          </marker>
+        </defs>
+        <text x="12" y="16" fill="#0f172a" font-size="10.5" font-weight="700">PRODUCTION FLEET EVOLUTION (DUAL-TIER GATING)</text>
+        <rect x="12" y="28" width="128" height="62" rx="7" fill="#f1f5f9" stroke="#64748b"/>
+        <text x="76" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">100–1,000 Drones</text>
+        <text x="76" y="67" text-anchor="middle" font-size="8.8" fill="#475569">RTSP + MAVLink</text>
+        <line x1="140" y1="59" x2="162" y2="59" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+        <rect x="164" y="28" width="136" height="62" rx="7" fill="#e0f2fe" stroke="#0284c7"/>
+        <text x="232" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#0c4a6e">Edge Dock Node</text>
+        <text x="232" y="67" text-anchor="middle" font-size="8.8" fill="#1e293b">Tier-1 CV + Geofence</text>
+        <text x="232" y="79" text-anchor="middle" font-size="8.2" fill="#0369a1">~8% Escalated to VLM</text>
+        <line x1="300" y1="59" x2="322" y2="59" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+        <rect x="324" y="28" width="132" height="62" rx="7" fill="#fff" stroke="#64748b"/>
+        <text x="390" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Kafka / Redpanda</text>
+        <text x="390" y="67" text-anchor="middle" font-size="8.8" fill="#475569">+ VLM Worker Pool</text>
+        <text x="390" y="79" text-anchor="middle" font-size="8.2" fill="#475569">+ S3 Lifecycle Archive</text>
+        <line x1="456" y1="59" x2="478" y2="59" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+        <rect x="480" y="28" width="142" height="62" rx="7" fill="#fff" stroke="#64748b"/>
+        <text x="551" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Timescale / ClickHouse</text>
+        <text x="551" y="67" text-anchor="middle" font-size="8.8" fill="#475569">+ Qdrant / pgvector</text>
+        <text x="551" y="79" text-anchor="middle" font-size="8.2" fill="#475569">(CLIP Frame Embeddings)</text>
+        <line x1="622" y1="59" x2="644" y2="59" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+        <rect x="646" y="28" width="102" height="62" rx="7" fill="#dcfce7" stroke="#15803d"/>
+        <text x="697" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#14532d">SOC Console</text>
+        <text x="697" y="67" text-anchor="middle" font-size="8.6" fill="#1e293b">Alerts, Search</text>
+        <text x="697" y="79" text-anchor="middle" font-size="8.6" fill="#166534">&amp; Site Actions</text>
+      </svg>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Fleet Size</th>
+          <th class="num">Frames / Day</th>
+          <th class="num">Naive 100% VLM / Day</th>
+          <th class="num">Dual-Tier (8% VLM)</th>
+          <th class="num">30-Day Hot Storage</th>
+          <th>Recommended Stack</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>10 drones</td>
+          <td class="num">216K</td>
+          <td class="num">~$32</td>
+          <td class="num">~$2.59</td>
+          <td class="num">~740 GB</td>
+          <td>Single FastAPI node + SQLite FTS5 / Postgres</td>
+        </tr>
+        <tr>
+          <td>100 drones</td>
+          <td class="num">2.16M</td>
+          <td class="num">~$324</td>
+          <td class="num">~$26</td>
+          <td class="num">~7.4 TB</td>
+          <td>Redis Streams + Postgres/<code>pgvector</code> + TimescaleDB + S3</td>
+        </tr>
+        <tr>
+          <td>1,000 drones</td>
+          <td class="num">21.6M</td>
+          <td class="num">~$3,240</td>
+          <td class="num">~$259</td>
+          <td class="num">~74 TB</td>
+          <td>Kafka + Edge CV + Qdrant + ClickHouse + S3 Glacier</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="subtitle" style="font-size:11.2px;margin-top:-6px;">Assumptions (adjustable live in the Experiments &amp; Scale tab): 6 patrol hrs/drone/day, 1 FPS, ~120 KB JPEG frame, 1.5 KB index row, ~$0.00015 per escalated Flash-tier VLM frame.</p>
+
+    <!-- 7. AI USAGE, LEARNING & NEXT STEPS -->
+    <h2>7. How I Used AI &amp; What Was New to Me</h2>
+    <p>I used <strong>Antigravity (Gemini)</strong> as my engineering partner throughout this assignment—not to blindly dump out a script, but by breaking the problem down from the FlytBase rubric first and checking every output that came back.</p>
+    <ul>
+      <li><strong>Before prompting:</strong> I prioritized <em>Experimentation &amp; Innovation (30%)</em> and <em>Reasoning &amp; Scalability (25%)</em>, and focused on making the deployed link work reliably without requiring API credits or login.</li>
+      <li><strong>How I steered and corrected it:</strong> I insisted on real measured ablation numbers rather than hand-waving accuracy, added adversarial probes that caught the real <code>22:05</code> off-shift guard silent-drop bug, and visually audited the running dashboard. That pass caught HUD/label overlaps on the SVG map, tight chart margins, and the <code>"tru"</code>/<code>"intrusions"</code> search false match—all fixed before deploying to Render.</li>
+      <li><strong>What was genuinely new to me:</strong> <strong>Drone telemetry and geofence rule architecture.</strong> Designing around docked drone states (<code>docked</code>, <code>airborne</code>, <code>returning</code>), battery/wind safety overrides, lighting-driven sensor switches (<code>rgb → low_light → thermal_fusion</code>), exterior public road filtering, and midnight-wrapping zone hours gave me a much sharper appreciation for how real FlytBase dock software has to reason over both flight state and video.</li>
+    </ul>
+
+    <h2>8. Next Steps</h2>
+    <ol>
+      <li><strong>Visual Re-ID + LPR:</strong> Replace the fallback color + make/model key with cropped embeddings (<code>CLIP</code> / <code>OSNet</code>) and license-plate OCR (<code>PaddleOCR</code>) so identical vehicles never merge into one track.</li>
+      <li><strong>2-frame temporal confirmation:</strong> Require a second confirming frame for borderline <code>0.48–0.65</code> non-hazard detections while keeping safety hazards immediate.</li>
+      <li><strong>Real aerial video benchmark:</strong> Evaluate an end-to-end detector + VLM pipeline on public drone datasets (VisDrone or Okutama-Action) so vision errors are measured honestly alongside reasoning errors.</li>
+      <li><strong>Live roster &amp; access-control hooks:</strong> Pull real guard shift handover and delivery manifest data instead of static schedules.</li>
+    </ol>
+
+    <footer class="doc-foot">
+      <span>SentinelDock · FlytBase Agentic AI Engineer Assignment</span>
+      <span>Md Aman Alam · amankhan34356@gmail.com</span>
+    </footer>
+  </article>
+</body>
+</html>

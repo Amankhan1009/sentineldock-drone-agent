@@ -1,6 +1,7 @@
 # SentinelDock — Drone Security Analyst Agent
 
 **Live Demo:** https://sentineldock-drone-agent.onrender.com/  
+**Technical Report:** [PDF](docs/SentinelDock_Report.pdf) · [Markdown](docs/REPORT.md)  
 **Author:** Md Aman Alam · [LinkedIn](https://www.linkedin.com/in/md-aman-alam-a04552289/) · `amankhan34356@gmail.com`
 
 A working prototype of an autonomous docked-drone security & safety analyst built for the **FlytBase Hiring Assignment: Agentic AI Engineer**.
@@ -35,8 +36,7 @@ pytest -v
 ```
 
 ## Documentation
+- [Technical Report (PDF)](docs/SentinelDock_Report.pdf) · [Markdown](docs/REPORT.md)
 - [Feature Spec](docs/FEATURE_SPEC.md)
 - [Architecture & Scaling](docs/ARCHITECTURE.md)
-- [Submission Report](docs/REPORT.md) (ready to export to PDF / Google Doc)
-- [Video Walkthrough Script](docs/VIDEO_SCRIPT.md) (5–8 min, 80% demo / 20% process)
 - [Deployment Guide](docs/DEPLOY_GUIDE.md) (Render / Hugging Face Spaces / Docker)

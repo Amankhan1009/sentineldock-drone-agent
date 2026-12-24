@@ -11,4 +11,6 @@ voice.m4a
 *.mp4
 *.mov
 *.webm
+docs/VIDEO_SCRIPT.md
+docs/TELEPROMPTER_SCRIPT.md
 
